@@ -1,0 +1,122 @@
+[
+ {
+  "server": "pg-cassa-01",
+  "bollettino": "CVE-FITTIZIA-90",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-cassa-01",
+  "bollettino": "CVE-FITTIZIA-91",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-cassa-01",
+  "bollettino": "CVE-FITTIZIA-92",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-cassa-02",
+  "bollettino": "CVE-FITTIZIA-90",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-cassa-02",
+  "bollettino": "CVE-FITTIZIA-91",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-cassa-02",
+  "bollettino": "CVE-FITTIZIA-92",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-titoli-01",
+  "bollettino": "CVE-FITTIZIA-90",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-titoli-01",
+  "bollettino": "CVE-FITTIZIA-91",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-titoli-01",
+  "bollettino": "CVE-FITTIZIA-92",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-titoli-02",
+  "bollettino": "CVE-FITTIZIA-90",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-titoli-02",
+  "bollettino": "CVE-FITTIZIA-91",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-titoli-02",
+  "bollettino": "CVE-FITTIZIA-92",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-statistiche-01",
+  "bollettino": "CVE-FITTIZIA-90",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-statistiche-01",
+  "bollettino": "CVE-FITTIZIA-91",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-statistiche-01",
+  "bollettino": "CVE-FITTIZIA-92",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-legacy-01",
+  "bollettino": "CVE-FITTIZIA-90",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-legacy-01",
+  "bollettino": "CVE-FITTIZIA-91",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-legacy-01",
+  "bollettino": "CVE-FITTIZIA-92",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-admin-01",
+  "bollettino": "CVE-FITTIZIA-90",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-admin-01",
+  "bollettino": "CVE-FITTIZIA-91",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-admin-01",
+  "bollettino": "CVE-FITTIZIA-92",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-dw-01",
+  "bollettino": "CVE-FITTIZIA-90",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-dw-01",
+  "bollettino": "CVE-FITTIZIA-91",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-dw-01",
+  "bollettino": "CVE-FITTIZIA-92",
+  "stato": "non colpito"
+ }
+]

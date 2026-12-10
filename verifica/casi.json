@@ -1,0 +1,4 @@
+[
+ {"nome": "base", "dati": "data", "attesi": "tests/attesi.json"},
+ {"nome": "caso2", "dati": "data/caso2", "attesi": "tests/attesi_caso2.json"}
+]

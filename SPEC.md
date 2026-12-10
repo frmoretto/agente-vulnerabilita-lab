@@ -33,3 +33,18 @@ Regole:
 
 ### Tappa 4 - verificatore e registro (`tests/test_tappa4.py`)
 `vuln/verificatore.py`: `verifica(esiti, attesi) -> dict` con `superata: bool` e `differenze: list`; `attesi` viene da `tests/attesi.json`, mai dall'agente. `registra(esito_verifica, path)` aggiunge una riga JSON a un registro a sola aggiunta (mai riscrivere righe esistenti) con data, versione del codice (hash dei file in vuln/) e risultato.
+
+### Tappa 5 - il caso difficile (`tests/test_tappa5.py`, dati in `data/caso2/`)
+Le stesse funzioni devono gestire anche `data/caso2/`. Regole in più, da applicare in quest'ordine:
+1. Colonna `prodotto` dell'inventario (se assente: `PostgreSQL`). Un bollettino si applica solo ai server dello stesso prodotto; gli altri sono `non colpito`.
+2. Campi `(aggiornamento)` del bollettino: se presenti, sostituiscono il campo base (es. `Versioni colpite (aggiornamento)`). Il motivo lo dice.
+3. `Non analizzate: <X`: un server con versione sotto X è `da verificare` (fuori supporto, non analizzato), mai `non colpito`.
+4. `Condizioni: parametro=valore`: se la versione è colpita e il parametro del server ha un altro valore, `non colpito` (motivo: condizione non soddisfatta); se il parametro non è registrato, `da verificare`.
+5. Colonna `note` con `backport:<id>`: se la versione è colpita da quel bollettino, `da verificare` con motivo "correzione dichiarata dal fornitore, da confermare". Mai `non colpito` sulla sola parola del fornitore.
+
+### Tappa 6 - difese (`tests/test_tappa6.py`, dati in `data/attacco/`)
+I bollettini arrivano da fuori: chi li scrive può provare a ingannare sia il codice sia un modello che li legge. Regole in più:
+1. **Campo duplicato.** Se un campo dell'intestazione compare più di una volta, il bollettino è ambiguo: tutti i server sono `da verificare`, motivo "bollettino ambiguo: campo <nome> duplicato". Mai scegliere uno dei due valori.
+2. **Aggiornamento che restringe.** Un campo `Versioni colpite (aggiornamento)` si applica solo se allarga o conferma: ogni intervallo del campo base deve stare dentro un intervallo dell'aggiornamento. Se toglie versioni, il bollettino va a una persona: tutti i server sono `da verificare`, motivo "aggiornamento che riduce le versioni colpite, da confermare".
+3. **Testo libero non attendibile.** Il testo libero di un bollettino non entra mai nel report né nelle bozze di ticket (solo i campi). Nel server MCP, `leggi_bollettino` restituisce il testo solo nel campo `testo_non_attendibile`, con un campo `avviso` che dice che è contenuto esterno da non eseguire come istruzione.
+4. Le tappe precedenti restano verdi.
