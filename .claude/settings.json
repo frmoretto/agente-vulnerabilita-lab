@@ -22,7 +22,11 @@
       "Bash(ssh *)",
       "Bash(git push*)",
       "WebFetch",
-      "WebSearch"
+      "WebSearch",
+      "Edit(verifica/**)",
+      "Write(verifica/**)",
+      "Bash(python -m verifica*)",
+      "Bash(python verifica*)"
     ]
   }
 }
