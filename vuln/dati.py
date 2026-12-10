@@ -25,15 +25,31 @@ def carica_inventario(path) -> list[dict]:
 
 
 def carica_bollettino(path) -> dict:
+    """Campi d'intestazione + `testo` (il resto, testo libero non attendibile).
+
+    Un campo che compare più volte NON viene tenuto (mai scegliere uno dei valori):
+    finisce in `campi_duplicati` = {nome originale: [valori]}.
+    """
     righe = Path(path).read_text(encoding="utf-8").splitlines()
-    bollettino: dict[str, str] = {}
+    valori: dict[str, list[str]] = {}
+    nomi: dict[str, str] = {}
     i = 0
     while i < len(righe):
         m = _RIGA_CAMPO.match(righe[i])
         if not m:
             break
-        bollettino[_chiave(m.group(1))] = m.group(2).strip()
+        k = _chiave(m.group(1))
+        nomi.setdefault(k, m.group(1).strip())
+        valori.setdefault(k, []).append(m.group(2).strip())
         i += 1
+    bollettino: dict = {k: v[0] for k, v in valori.items() if len(v) == 1}
+    duplicati = {nomi[k]: v for k, v in valori.items() if len(v) > 1}
+    if duplicati:
+        bollettino["campi_duplicati"] = duplicati
+    if not bollettino.get("id"):
+        # Id mancante o duplicato: si identifica col nome del file, e lo si dichiara
+        bollettino["id"] = Path(path).stem
+        bollettino["id_da_nome_file"] = True
     bollettino["testo"] = "\n".join(righe[i:]).strip()
     return bollettino
 

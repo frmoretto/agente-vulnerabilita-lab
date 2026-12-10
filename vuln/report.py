@@ -1,14 +1,34 @@
-"""Report Markdown per chi decide e bozze di ticket (nessun ticket viene aperto)."""
+"""Report Markdown per chi decide e bozze di ticket (nessun ticket viene aperto).
+
+Tappa 6: il testo libero dei bollettini non entra mai né nel report né nelle bozze,
+che usano solo i campi strutturati e gli esiti.
+"""
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
-from .correlazione import COLPITO, DA_VERIFICARE, campo, correla
+from .correlazione import COLPITO, DA_VERIFICARE, campo, correla, parse_condizioni
 from .dati import carica_bollettini, carica_inventario
 
 ROOT = Path(__file__).resolve().parents[1]
 ORDINE_GRAVITA = {"critica": 0, "alta": 1, "media": 2, "bassa": 3}
+
+
+def _rango_gravita(g: str) -> int:
+    """'Critica (dichiarata...)' -> rango di 'critica'; sconosciuta in fondo."""
+    parole = (g or "").strip().lower().split()
+    return ORDINE_GRAVITA.get(parole[0] if parole else "", 99)
+
+
+def _condizioni_per_bozza(bol: dict) -> str:
+    """Solo campi strutturati nelle bozze: testo libero nelle Condizioni non viene copiato."""
+    testo = campo(bol, "condizioni")[0]
+    if testo.lower() in ("", "nessuna"):
+        return testo or "non indicate"
+    if parse_condizioni(testo):
+        return testo
+    return "testo libero non strutturato, vedere il bollettino originale (non riportato)"
 
 
 def _cella(testo: str) -> str:
@@ -22,7 +42,7 @@ def genera_report(esiti: list[dict], bollettini: list[dict] | None = None) -> st
         if e.get("gravita"):
             gravita[e["bollettino"]] = e["gravita"]
     ids = list(dict.fromkeys(e["bollettino"] for e in esiti))
-    ids.sort(key=lambda i: (ORDINE_GRAVITA.get(gravita.get(i, "").lower(), 99), i))
+    ids.sort(key=lambda i: (_rango_gravita(gravita.get(i, "")), i))
 
     righe = ["# Report vulnerabilità PostgreSQL", "",
              "Bozza generata automaticamente: nessun ticket aperto, nessun sistema modificato.", ""]
@@ -55,7 +75,7 @@ def genera_bozza(bol: dict, esiti: list[dict]) -> str:
              f"- Gravità: {bol.get('gravita', '')}",
              f"- Prodotto: {bol.get('prodotto', '')}",
              f"- {nome_corretta}: {corretta}",
-             f"- Condizioni: {campo(bol, 'condizioni')[0]}", "",
+             f"- Condizioni: {_condizioni_per_bozza(bol)}", "",
              "## Server colpiti", ""]
     righe += [f"- {e['server']}: {e['motivo']} (fonte: {e['fonte']})" for e in colpiti]
     righe += ["", "## Azione proposta", "",

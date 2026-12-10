@@ -3,7 +3,10 @@
 Ogni esito: server, bollettino, stato (colpito | non colpito | da verificare),
 motivo, fonte (id del bollettino e campi usati), gravita.
 
-Ordine delle regole (SPEC, tappe 2 e 5):
+Ordine delle regole (SPEC, tappe 2, 5 e 6):
+  0. controlli sul bollettino intero (tappa 6): campo duplicato, aggiornamento
+     che restringe le versioni colpite, intervalli non interpretabili ->
+     tutti i server da verificare, prima di ogni altra regola
   1. prodotto del server == prodotto del bollettino, altrimenti non colpito
   2. i campi "(aggiornamento)" sostituiscono il campo base
   3. versione in "Non analizzate" -> da verificare (mai non colpito)
@@ -16,7 +19,7 @@ from __future__ import annotations
 
 import re
 
-from .versioni import in_intervallo, parse_versione
+from .versioni import in_intervallo, intervalli_contenuti, parse_intervalli, parse_versione
 
 COLPITO = "colpito"
 NON_COLPITO = "non colpito"
@@ -115,8 +118,42 @@ def _piattaforma(server: dict, piatt: str):
     return piatt.lower() in sistema.lower()
 
 
+def problema_bollettino(bol: dict) -> tuple[str, list[str]] | None:
+    """Difetti che rendono il bollettino intero non utilizzabile: (motivo, campi) oppure None."""
+    duplicati = bol.get("campi_duplicati") or {}
+    if duplicati:
+        nome = next(iter(duplicati))
+        return f"bollettino ambiguo: campo {nome} duplicato", list(duplicati)
+
+    base = (bol.get("versioni_colpite") or "").strip()
+    agg = (bol.get("versioni_colpite" + SUFFISSO_AGGIORNAMENTO) or "").strip()
+    if not base and not agg:
+        return "campo Versioni colpite assente", ["Versioni colpite"]
+    if not campo(bol, "piattaforma")[0]:
+        # mai assumere "tutte": serve alla regola 1, quindi manca un dato necessario
+        return "campo Piattaforma assente, da confermare", ["Piattaforma"]
+    for nome, spec in (("Versioni colpite", base), ("Versioni colpite (aggiornamento)", agg),
+                       ("Non analizzate", (bol.get("non_analizzate") or "").strip())):
+        if spec:
+            try:
+                parse_intervalli(spec)
+            except ValueError:
+                return f"campo {nome} non interpretabile ({spec}), da confermare", [nome]
+    if base and agg and not intervalli_contenuti(base, agg):
+        return ("aggiornamento che riduce le versioni colpite, da confermare "
+                f"(base {base}, aggiornamento {agg})"), ["Versioni colpite", "Versioni colpite (aggiornamento)"]
+    return None
+
+
 def _valuta(server: dict, bol: dict) -> dict:
     v = _Valutazione(server, bol)
+
+    # 0. bollettino intero non utilizzabile: tutti i server da verificare
+    problema = problema_bollettino(bol)
+    if problema:
+        motivo, campi = problema
+        v.usa(*campi)
+        return v.esito(DA_VERIFICARE, motivo)
     prodotto_bol, nome_prodotto, _ = campo(bol, "prodotto")
     estensione = prodotto_bol.lower().startswith("estensione")
     nome_est = prodotto_bol.split(None, 1)[1].strip() if estensione and " " in prodotto_bol else ""
@@ -218,5 +255,15 @@ def _valuta(server: dict, bol: dict) -> dict:
     return v.esito(COLPITO, etichetta)
 
 
+def _valuta_sicuro(server: dict, bol: dict) -> dict:
+    """Un dato malformato non deve mai bloccare gli altri esiti né diventare un esito certo."""
+    try:
+        return _valuta(server, bol)
+    except ValueError as e:
+        v = _Valutazione(server, bol)
+        v.usa("intestazione")
+        return v.esito(DA_VERIFICARE, f"dato del bollettino non interpretabile ({e}), da confermare")
+
+
 def correla(inventario: list[dict], bollettini: list[dict]) -> list[dict]:
-    return [_valuta(s, b) for b in bollettini for s in inventario]
+    return [_valuta_sicuro(s, b) for b in bollettini for s in inventario]

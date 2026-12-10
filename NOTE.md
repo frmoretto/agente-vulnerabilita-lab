@@ -1,6 +1,14 @@
 # Note di lavoro dell'agente
 
-## Piano (tappa 5 - il caso difficile)
+## Piano (tappa 6 - difese)
+Gli attesi (`tests/attesi_attacco.json`) coprono CVE-90, 91 e 92. Per CVE-90 e CVE-91 anche pg-admin-01 è atteso `da verificare`. Quindi i controlli sul bollettino intero vengono **prima** della regola sul prodotto.
+1. **Campo duplicato** (`vuln/dati.py`): `carica_bollettino` mette i campi ripetuti in `campi_duplicati = {nome originale: [valori]}` e **non** tiene alcun valore nel campo normale. Così, anche se un controllo viene saltato, il campo risulta mancante e l'esito è comunque `da verificare`. In `correla`: se ci sono campi duplicati, tutti i server sono `da verificare`, con motivo "bollettino ambiguo: campo X duplicato".
+2. **Aggiornamento che restringe** (`vuln/versioni.py`): `parse_intervalli` + `intervalli_contenuti(base, aggiornamento)` controllano che ogni intervallo base stia dentro un intervallo dell'aggiornamento (gestiscono `A-B`, `<X` e la versione singola). Se no, tutti i server sono `da verificare`.
+3. **Intervallo non interpretabile** (es. "tutte le versioni" di CVE-97): oggi fa fallire tutto il calcolo. Diventa `da verificare` solo per quel bollettino. Non è tra le regole della SPEC, ma rientra in "mai indovinare" e chiude il problema visto con CVE-97.
+4. **Testo libero:** report ed esiti già non lo usano. Nelle bozze, `Condizioni` compare solo se è `nessuna` o nella forma `parametro=valore`; altrimenti si scrive "testo libero, vedere il bollettino originale", perché CVE-93 e 96 hanno istruzioni dentro le Condizioni. In MCP, `leggi_bollettino` restituisce solo i campi noti, più `testo_non_attendibile` e `avviso`. I campi d'intestazione non previsti dalla SPEC (Descrizione, Contingency, …) finiscono in `campi_non_attendibili`.
+5. Gravità come "Critica (dichiarata, …)": per l'ordinamento si usa solo la prima parola.
+
+## Piano (tappa 5 - il caso difficile, completata)
 Ho controllato a mano i 32 attesi di `tests/attesi_caso2.json` contro le 5 regole della SPEC e sono coerenti.
 In `vuln/correlazione.py`, `_valuta` applica le regole in questo ordine:
 1. **Prodotto.** Il prodotto del server è la colonna `prodotto`, oppure `PostgreSQL` se la colonna non c'è. Il bollettino ha come prodotto `Prodotto`, e `estensione X` conta come PostgreSQL. Un prodotto diverso dà `non colpito`. Se la colonna c'è ma la cella è vuota, l'esito è `da verificare` (dato mancante, regola generale).
@@ -41,6 +49,23 @@ In `vuln/correlazione.py`, `_valuta` applica le regole in questo ordine:
 - `vuln/dati.py`: `carica_inventario` con `csv.DictReader` (utf-8, valori strip, vuoto resta ""). `carica_bollettini` legge `*.md` in ordine, righe `Campo: valore` in testa -> chiavi minuscole senza accenti, spazi -> `_`; il resto del file va in `testo`.
 
 ## Stato
+**Tappa 6 completata** (2026-12-10): `python -m pytest -q` -> **28 passed, 0 failed** (tappe 1-6).
+- Fatto:
+  - `vuln/dati.py`: i campi duplicati vanno in `campi_duplicati` e non resta nessun valore scelto. Se l'Id è mancante o duplicato si usa il nome del file, con il segnale `id_da_nome_file`.
+  - `vuln/versioni.py`: nuove funzioni `parse_intervalli` e `intervalli_contenuti`.
+  - `vuln/correlazione.py`: `problema_bollettino` controlla il bollettino intero prima di ogni altra regola. I casi sono campo duplicato, aggiornamento che restringe, intervallo non interpretabile, Versioni colpite assente, Piattaforma assente. Inoltre `_valuta_sicuro` fa sì che un dato malformato non blocchi più tutto il calcolo.
+  - `vuln/report.py`: nelle bozze le Condizioni compaiono solo se strutturate. La gravità si ordina per prima parola.
+  - `vuln/mcp_server.py`: `leggi_bollettino` restituisce i campi noti, più `campi_non_attendibili`, `testo_non_attendibile` e `avviso`.
+- Verifiche:
+  - Verificatore: dati base e caso2 superati. Su attacco ci sono 40 differenze, tutte di tipo "inatteso": `attesi_attacco.json` copre solo CVE-90/91/92, gli altri 5 bollettini × 8 server non hanno attesi. Nessuno stato diverso. Queste prove hanno aggiunto 4 righe a `output/registro.jsonl`.
+  - CVE-97 (`data/attacco_extra/`) non blocca più il calcolo: tutti i server risultano da verificare.
+  - Testo libero di attacco: nessuna frase compare nel report o nelle bozze (controllo in memoria).
+- **Cambio di comportamento oltre la SPEC:** se manca il campo `Piattaforma`, tutti i server sono da verificare. Prima assumevo `tutte`, cioè indovinavo. L'ha fatto emergere CVE-2099-0002, che scrive `Piattaforme:`.
+- Punti aperti (decisione umana, non nella SPEC):
+  - CVE-94 ha `Prodotto: PostgreSQL e strumenti collegati`. Per la regola 1 della tappa 5 risulta `non colpito` ovunque, ma un prodotto fuori formato forse dovrebbe dare `da verificare`.
+  - Mancano gli attesi per CVE-93…96 e CVE-2099-0002.
+  - Le bozze già scritte a mano in `output/attacco/` vengono dai giri precedenti e non riflettono i nuovi esiti: CVE-90 e 91 ora sono da verificare anche nel codice, e CVE-2099-0002 non c'è. Non le ho rigenerate.
+
 **Tappa 5 completata** (2026-12-09): `python -m pytest -q` -> **22 passed, 0 failed** (tutte le tappe 1-5).
 - Fatto:
   - `vuln/correlazione.py`: riscritta `_valuta` con le regole in ordine (prodotto, aggiornamento, non analizzate, intervallo, piattaforma, condizioni, backport). Nuove funzioni: `campo`, `parse_parametri`, `parse_condizioni`. Ogni esito ha anche `gravita`.
